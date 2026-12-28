@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Z ستور | متجر العملاء</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+:root{--bg-dark:#070913;--bg-card:#111526;--neon-purple:#a855f7;--neon-cyan:#06b6d4;--text-main:#f8fafc;--text-muted:#94a3b8;--border-color:rgba(168,85,247,.25)}
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Cairo',sans-serif}
+body{background:var(--bg-dark);color:var(--text-main);padding-bottom:80px}
+header{background:rgba(7,9,19,.92);position:sticky;top:0;z-index:100;border-bottom:1px solid var(--border-color);padding:12px 18px;display:flex;justify-content:space-between;align-items:center}
+.logo{font-size:1.5rem;font-weight:900;background:linear-gradient(45deg,var(--neon-cyan),var(--neon-purple));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.cart-btn{background:var(--bg-card);border:1px solid var(--neon-purple);color:#fff;padding:8px 14px;border-radius:12px;font-weight:700}
+.cart-count{background:var(--neon-cyan);color:#000;padding:1px 7px;border-radius:50%}
+.hero{text-align:center;padding:28px 16px 12px}.hero span{color:var(--neon-cyan)}
+.search-box{max-width:480px;margin:14px auto;position:relative}
+.search-box input{width:100%;padding:11px 40px 11px 14px;border-radius:12px;border:1px solid var(--border-color);background:var(--bg-card);color:#fff;outline:none}
+.search-box i{position:absolute;right:14px;top:50%;transform:translateY(-50%);color:var(--neon-purple)}
+.categories{display:flex;gap:8px;overflow-x:auto;padding:0 16px 12px;justify-content:center}
+.cat-btn{background:var(--bg-card);border:1px solid var(--border-color);color:var(--text-muted);padding:7px 16px;border-radius:20px;white-space:nowrap;font-weight:600}
+.cat-btn.active{background:linear-gradient(45deg,var(--neon-purple),var(--neon-cyan));color:#fff;border:none}
+.products-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px;padding:14px 16px;max-width:1100px;margin:0 auto}
+.product-card{background:var(--bg-card);border:1px solid var(--border-color);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.product-img{height:130px;background:#0b0e1a;display:flex;align-items:center;justify-content:center;font-size:2.5rem;color:var(--neon-purple);position:relative}
+.badge{position:absolute;top:8px;right:8px;background:rgba(6,182,212,.2);color:var(--neon-cyan);font-size:.7rem;padding:2px 7px;border-radius:6px;font-weight:700}
+.product-info{padding:12px;display:flex;flex-direction:column;flex-grow:1}
+.product-price{color:var(--neon-cyan);font-weight:900;margin:8px 0 10px}
+.add-btn{margin-top:auto;background:linear-gradient(45deg,var(--neon-purple),#7e22ce);color:#fff;border:none;padding:8px;border-radius:9px;font-weight:700}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.8);display:none;justify-content:center;align-items:center;z-index:200;padding:15px}
+.modal.open{display:flex}
+.modal-box{background:var(--bg-card);width:100%;max-width:400px;border-radius:16px;padding:18px;border:1px solid var(--neon-purple);max-height:85vh;overflow-y:auto}
+.cart-item{display:flex;justify-content:space-between;align-items:center;background:var(--bg-dark);padding:10px;border-radius:10px;margin-bottom:8px}
+.whatsapp-btn{width:100%;background:#22c55e;color:#fff;border:none;padding:12px;border-radius:10px;font-weight:700;margin-top:10px}
+</style>
+</head>
+<body>
+<header>
+<div class="logo">⚡ Z ستور</div>
+<button class="cart-btn" onclick="toggleCart()">🛒 السلة <span class="cart-count" id="cartCount">0</span></button>
+</header>
+<section class="hero"><h1>مرحباً بك في <span>Z ستور</span></h1>
+<div class="search-box"><i class="fa-solid fa-magnifying-glass"></i>
+<input id="searchInput" placeholder="ابحث عن منتج..." oninput="renderProducts()"></div></section>
+<div class="categories">
+<button class="cat-btn active" onclick="setCat('all',this)">الكل</button>
+<button class="cat-btn" onclick="setCat('phones',this)">موبايلات</button>
+<button class="cat-btn" onclick="setCat('audio',this)">سماعات</button>
+<button class="cat-btn" onclick="setCat('gaming',this)">جيمنج</button>
+<button class="cat-btn" onclick="setCat('chargers',this)">شواحن</button>
+</div>
+<div class="products-grid" id="productsGrid"></div>
+<div class="modal" id="cartModal"><div class="modal-box">
+<div style="display:flex;justify-content:space-between"><h3>سلة التسوق</h3>
+<button onclick="toggleCart()" style="background:none;border:none;color:#fff;font-size:1.4rem">&times;</button></div>
+<div id="cartItems"></div>
+<div style="display:flex;justify-content:space-between;font-weight:900;margin-top:12px"><span>الإجمالي:</span><span id="cartTotal" style="color:var(--neon-cyan)">0 ج.م</span></div>
+<button class="whatsapp-btn" onclick="sendWhatsApp()">إتمام الطلب عبر واتساب</button>
+</div></div>
+<script>
+const WHATSAPP_NUMBER="201000000000";
+let cart=[],currentCat="all";
+const icons={phones:"fa-mobile-screen-button",audio:"fa-headphones",gaming:"fa-gamepad",chargers:"fa-bolt"};
+function getProducts(){try{return JSON.parse(localStorage.getItem("z_products"))||[]}catch(e){return[]}}
+function setCat(c,btn){currentCat=c;document.querySelectorAll(".cat-btn").forEach(b=>b.classList.remove("active"));btn.classList.add("active");renderProducts()}
+function renderProducts(){
+let products=getProducts(),term=document.getElementById("searchInput").value.toLowerCase();
+let filtered=products.filter(p=>(currentCat==="all"||p.category===currentCat)&&p.name.toLowerCase().includes(term));
+document.getElementById("productsGrid").innerHTML=filtered.length?filtered.map(p=>`
+<div class="product-card"><div class="product-img"><span class="badge">${p.badge||"متوفر"}</span>
+<i class="fa-solid ${icons[p.category]||"fa-box"}"></i></div>
+<div class="product-info"><div style="font-weight:700">${p.name}</div>
+<div class="product-price">${Number(p.price).toLocaleString()} ج.م</div>
+<button class="add-btn" onclick="addToCart(${p.id})">أضف للسلة</button></div></div>`).join("")
+:'<p style="grid-column:1/-1;text-align:center;color:#94a3b8">لا توجد منتجات حالياً</p>';
+}
+function addToCart(id){let item=getProducts().find(p=>p.id===id);if(item){cart.push(item);updateCart()}}
+function removeFromCart(i){cart.splice(i,1);updateCart()}
+function toggleCart(){document.getElementById("cartModal").classList.toggle("open")}
+function updateCart(){
+document.getElementById("cartCount").textContent=cart.length;let total=0;
+document.getElementById("cartItems").innerHTML=cart.length?cart.map((item,i)=>{total+=Number(item.price);
+return `<div class="cart-item"><div><strong>${item.name}</strong><br>${item.price} ج.م</div>
+<button onclick="removeFromCart(${i})" style="background:#ef444433;color:#ef4444;border:none;padding:6px 10px;border-radius:8px">حذف</button></div>`}).join("")
+:'<p style="text-align:center;color:#94a3b8">السلة فارغة</p>';
+document.getElementById("cartTotal").textContent=total.toLocaleString()+" ج.م";
+}
+function sendWhatsApp(){
+if(!cart.length)return alert("السلة فارغة!");let total=0;
+let lines=cart.map((item,i)=>{total+=Number(item.price);return `${i+1}- ${item.name} (${item.price} ج.م)`});
+window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent("مرحباً Z ستور، أريد طلب:\n\n"+lines.join("\n")+"\n\nالإجمالي: "+total+" ج.م")}`);
+}
+renderProducts();
+</script>
+</body>
+</html>
